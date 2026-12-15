@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# Sitemap Location
+Sitemap: https://hindustanassistance.in/sitemap.xml
+
+# Optional: Block unnecessary system paths (if they exist)
+Disallow: /admin/
+Disallow: /dashboard/
+
+# Prevent indexing of search/filter pages if any
+Disallow: /?s=
+Disallow: /search
+
+# Crawl-delay (optional, safe for small servers)
+Crawl-delay: 10
