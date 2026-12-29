@@ -1,68 +1,160 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { FileDown, Loader2, ShieldCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { endpoints } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
-export default function MyPlans() {
-  const {
-      fetchWithAuth: e
-    } = useAuth(),
-    [t, s] = React.useState(null),
-    [i, o] = React.useState(!0),
-    [l, u] = React.useState(null);
-  if (React.useEffect(() => {
-    let y = !0;
-    async function j() {
-      o(!0), u(null);
+export default function MyPlans({ onLoaded }) {
+  const { fetchWithAuth } = useAuth();
+  const [policies, setPolicies] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [downloadingId, setDownloadingId] = React.useState(null);
+  const [error, setError] = React.useState(null);
+
+  const handleDownloadPdf = async (pol) => {
+    setDownloadingId(pol.id);
+    try {
+      const targetUrl = endpoints.policyPdf(pol.id);
+      const res = await fetchWithAuth(targetUrl, { method: 'GET' });
+      if (!res.ok) {
+        throw new Error('Unable to download policy PDF right now.');
+      }
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      const safeName = String(pol.policy_no || pol.id).replace(/[^A-Za-z0-9\-_]/g, '');
+      link.download = `Policy-${safeName}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to download Policy PDF.');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  React.useEffect(() => {
+    let active = true;
+    async function loadPolicies() {
+      setLoading(true);
+      setError(null);
       try {
-        const b = await e(endpoints.myOrderList());
-        let S;
-        b && typeof b.json == "function" ? S = await b.json() : b && b.data !== void 0 ? S = b.data : S = b;
-        const E = Array.isArray(S) ? S : Array.isArray(S == null ? void 0 : S.results) ? S.results : [];
-        y && s(E);
-      } catch (b) {
-        console.error("Failed to load orders", b), y && (s([]), u("Failed to load orders. Try again later."));
+        const res = await fetchWithAuth(endpoints.customerPolicies());
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || payload?.res !== 'success') {
+          throw new Error(payload?.msg || 'Failed to load your policies.');
+        }
+        if (active) {
+          const rows = Array.isArray(payload.data) ? payload.data : [];
+          setPolicies(rows);
+          if (typeof onLoaded === 'function') {
+            onLoaded(rows);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setPolicies([]);
+          setError(err?.message || 'Failed to load policies. Please try again.');
+        }
       } finally {
-        y && o(!1);
+        if (active) setLoading(false);
       }
     }
-    return j(), () => {
-      y = !1;
+    loadPolicies();
+    return () => {
+      active = false;
     };
-  }, [e]), i) return <div className="p-6">Loading your plans…</div>;
-  if (l) return <div className="p-6 text-red-600">{l}</div>;
-  if (!t || t.length === 0) return <div className="p-6 text-gray-600">You have no active plans yet.</div>;
-  const p = y => y ? new Date(y).toLocaleString() : "—",
-    f = y => y ? new Date(y).toLocaleDateString() : "—",
-    m = y => {
-      const b = {
-        pending: {
-          label: "Pending",
-          classes: "bg-yellow-50 text-yellow-700"
-        },
-        paid: {
-          label: "Paid",
-          classes: "bg-green-50 text-green-700"
-        },
-        cancelled: {
-          label: "Cancelled",
-          classes: "bg-red-50 text-red-700"
-        },
-        failed: {
-          label: "Failed",
-          classes: "bg-red-50 text-red-700"
-        },
-        active: {
-          label: "Active",
-          classes: "bg-green-50 text-green-700"
-        }
-      }[y] || {
-        label: y || "Unknown",
-        classes: "bg-gray-50 text-gray-700"
-      };
-      return <div className={`px-3 py-1 rounded-full text-sm ${b.classes}`}>{b.label}</div>;
-    };
-  return <div className="space-y-4">{t.map(y => {
-      var j;
-      return <div key={y.id} className="border border-gray-200 rounded-lg p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div><div className="text-lg font-semibold">{((j = y.plan) == null ? void 0 : j.title) ?? y.plan_title ?? "Untitled plan"} <span className="text-sm text-gray-500">— {y.duration_years} year{y.duration_years > 1 ? "s" : ""}</span></div><div className="text-sm text-gray-600 mt-1">Purchased: {p(y.created_at)}</div>{y.expires_at && <div className="text-sm text-gray-600">Expires: {f(y.expires_at)}</div>}<div className="mt-2 flex flex-wrap items-center gap-3">{y.invoice_pdf_url && <a href={y.invoice_pdf_url} target="_blank" rel="noreferrer" className="text-sm underline">Download invoice</a>}{y.policy_pdf_url && <a href={y.policy_pdf_url} target="_blank" rel="noreferrer" className="text-sm underline">Download policy</a>}</div></div><div className="flex flex-wrap items-center justify-between md:justify-end gap-4"><div className="text-left md:text-right"><div className="text-sm text-gray-500">Price</div><div className="font-semibold">{y.price ?? "—"} {y.currency ?? ""}</div></div>{m(y.status)}</div></div>;
-    })}</div>;
+  }, [fetchWithAuth]);
+
+  if (loading) {
+    return <div className="p-6 text-sm text-gray-500">Loading your RSA plans...</div>;
+  }
+
+  if (error) {
+    return <div className="p-6 text-sm text-red-600">{error}</div>;
+  }
+
+  if (policies.length === 0) {
+    return (
+      <div className="p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 space-y-3">
+        <ShieldCheck className="w-10 h-10 text-gray-400 mx-auto" />
+        <div className="font-bold text-gray-800">No RSA plans found yet</div>
+        <p className="text-sm text-gray-500">
+          Protect your vehicle with 24×7 roadside assistance across India.
+        </p>
+        <Link
+          to="/plans"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+          style={{ backgroundColor: '#044b90' }}
+        >
+          Explore RSA Plans
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {policies.map((pol) => {
+        const isActive = pol.status === 'active';
+        return (
+          <div
+            key={pol.id}
+            className="p-4 sm:p-5 rounded-xl border border-gray-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-sm transition-shadow"
+          >
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-extrabold text-gray-900 text-base">{pol.plan_name}</span>
+                <span
+                  className="text-xs font-bold px-2.5 py-0.5 rounded-full uppercase"
+                  style={{
+                    backgroundColor: isActive ? '#dcfce7' : '#fee2e2',
+                    color: isActive ? '#15803d' : '#b91c1c',
+                    fontSize: '11px',
+                  }}
+                >
+                  {pol.status}
+                </span>
+              </div>
+              <div className="text-xs sm:text-sm text-gray-600">
+                Policy No: <strong className="text-gray-900">{pol.policy_no || `#${pol.id}`}</strong>
+                {pol.vehicle_registration_no ? ` · Vehicle: ${pol.vehicle_registration_no}` : ''}
+                {pol.brand_name ? ` · ${pol.brand_name}` : ''}
+                {pol.model_name ? ` ${pol.model_name}` : ''}
+              </div>
+              <div className="text-xs text-gray-500">
+                Validity:{' '}
+                {pol.start_date ? new Date(pol.start_date).toLocaleDateString('en-IN') : '—'} to{' '}
+                {pol.end_date ? new Date(pol.end_date).toLocaleDateString('en-IN') : '—'}
+              </div>
+            </div>
+
+            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+              <div className="text-lg font-extrabold text-primary">
+                ₹{Number(pol.amount || 0).toLocaleString('en-IN')}
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDownloadPdf(pol)}
+                disabled={downloadingId === pol.id}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-300 text-gray-800 hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+                style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}
+              >
+                {downloadingId === pol.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <FileDown className="w-3.5 h-3.5" />
+                )}
+                <span>{downloadingId === pol.id ? 'Downloading...' : 'Policy PDF'}</span>
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }

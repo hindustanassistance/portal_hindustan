@@ -4,13 +4,17 @@ Allow: /
 # Sitemap Location
 Sitemap: https://hindustanassistance.in/sitemap.xml
 
-# Optional: Block unnecessary system paths (if they exist)
+# Block private, auth, and transactional paths
 Disallow: /admin/
 Disallow: /dashboard/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /set-password/
+Disallow: /checkout
+Disallow: /my-account
+Disallow: /account/
 
 # Prevent indexing of search/filter pages if any
 Disallow: /?s=
 Disallow: /search
-
-# Crawl-delay (optional, safe for small servers)
-Crawl-delay: 10

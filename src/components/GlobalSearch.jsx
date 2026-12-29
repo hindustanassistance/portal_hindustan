@@ -16,27 +16,176 @@ import {
 import { websiteApi, endpoints } from '../api/client';
 
 const STATIC_PAGES = [
-  { title: 'Home', desc: '24/7 Bike & Car Roadside Assistance', path: '/', keywords: 'home rsa roadside assistance' },
-  { title: 'About Us', desc: 'About Hindustan Roadside Assistance', path: '/about-us', keywords: 'about company mission vision' },
-  { title: 'Services', desc: 'All towing & roadside assistance services', path: '/services', keywords: 'towing repair battery puncture fuel key' },
-  { title: 'RSA Plans', desc: 'Compare and buy roadside assistance plans', path: '/plans', keywords: 'plans pricing buy membership car bike' },
-  { title: 'Blog', desc: 'Roadside safety tips, guides & articles', path: '/blog', keywords: 'blog articles stories' },
-  { title: 'News & Updates', desc: 'Company announcements and service updates', path: '/news', keywords: 'news updates announcements' },
-  { title: 'Claims', desc: 'Submit your claim & claim helpline details', path: '/claims', keywords: 'claim notification reimbursement' },
-  { title: 'FAQs & Help Center', desc: 'Frequently asked questions by category', path: '/faq', keywords: 'faq help questions support' },
-  { title: 'Join Network', desc: 'Partner with Hindustan Assistance', path: '/join-network', keywords: 'partner provider agent join network' },
-  { title: 'Support / Contact Us', desc: 'Surat branch address, phone & contact form', path: '/contact', keywords: 'contact support phone email surat' },
-  { title: 'RSA Cost Calculator', desc: 'Calculate towing, taxi & repair cost', path: '/rsa-calculator', keywords: 'calculator cost price estimate' },
-  { title: 'Career', desc: 'Explore open job positions at HRA', path: '/career', keywords: 'career jobs hiring openings' },
-  { title: '24/7 Roadside Assistance India', desc: 'Pan-India breakdown & towing coverage', path: '/breakdown-towing-services-india', keywords: 'india breakdown towing landing' },
-  { title: 'My Account', desc: 'View your active plans and profile', path: '/my-account', keywords: 'account profile my plans' },
-  { title: 'Privacy Policy', desc: 'Privacy and data protection policy', path: '/privacy-policy', keywords: 'privacy policy' },
-  { title: 'Terms & Conditions', desc: 'Program terms, conditions & exclusions', path: '/terms-and-conditions', keywords: 'terms conditions' },
-  { title: 'Refund Policy', desc: 'Cancellation and refund schedule', path: '/refund-policy', keywords: 'refund cancellation policy' },
+  {
+    title: 'Home',
+    desc: '24/7 Bike & Car Roadside Assistance, Flatbed Towing & Mobile App',
+    path: '/',
+    keywords:
+      'home rsa roadside assistance bike car ev breakdown recovery flatbed towing battery jumpstart fuel delivery key lockout mobile app customer app provider app agent app google play app store 1800 212 1833',
+  },
+  {
+    title: 'About Us',
+    desc: 'About Hindustan Roadside Assistance, Mission, Vision, Marquee Clients & Spotlights',
+    path: '/about-us',
+    keywords:
+      'about company mission vision competitive advantage marquee clients valued partners spotlights mobile app download qr code surat gujarat india',
+  },
+  {
+    title: 'Services',
+    desc: 'All towing & roadside assistance services across India',
+    path: '/services',
+    keywords:
+      'towing repair battery jumpstart tyre puncture fuel delivery wrong fuel key lockout phone assistance taxi hotel accommodation hospital ambulance',
+  },
+  {
+    title: 'RSA Plans',
+    desc: 'Compare and buy roadside assistance plans & General Conditions',
+    path: '/plans',
+    keywords:
+      'plans pricing buy membership car bike two wheeler four wheeler general conditions cooling period 7 days 7 years arbitration surat cancellation refund table non covered events special exclusions',
+  },
+  {
+    title: 'Gallery',
+    desc: 'Photos of our 24/7 towing fleet, service partners & team',
+    path: '/gallery',
+    keywords: 'gallery photos images fleet towing team office service network',
+  },
+  {
+    title: 'Spotlights',
+    desc: 'Spotlight videos, stories & innovation at Hindustan Assistance',
+    path: '/spotlights',
+    keywords: 'spotlights videos watch tech tomorrow innovation road warriors',
+  },
+  {
+    title: 'Blog',
+    desc: 'Roadside safety tips, guides & articles',
+    path: '/blog',
+    keywords: 'blog articles stories tips monsoon winter car inspection',
+  },
+  {
+    title: 'News & Updates',
+    desc: 'Company announcements and service updates',
+    path: '/news',
+    keywords: 'news updates announcements ecosystem',
+  },
+  {
+    title: 'Claims',
+    desc: 'Submit your claim & claim helpline details',
+    path: '/claims',
+    keywords: 'claim notification reimbursement accidental fir police clearance',
+  },
+  {
+    title: 'FAQs & Help Center',
+    desc: 'Frequently asked questions by category',
+    path: '/faq',
+    keywords: 'faq help questions support answers',
+  },
+  {
+    title: 'Service Network',
+    desc: 'Find authorised service providers & mechanics near you',
+    path: '/service-network',
+    keywords: 'network providers mechanics garages city state india',
+  },
+  {
+    title: 'Join Network',
+    desc: 'Partner with Hindustan Assistance as a service provider',
+    path: '/join-network',
+    keywords: 'partner provider agent join network vendor workshop',
+  },
+  {
+    title: 'Support / Contact Us',
+    desc: 'Surat branch address, 24/7 phone helpline & contact form',
+    path: '/contact',
+    keywords:
+      'contact support phone email surat 18002121833 1800 212 1833 0261-4390007 9512245678 ring road world trade centre',
+  },
+  {
+    title: 'RSA Cost Calculator',
+    desc: 'Calculate towing, taxi & repair cost',
+    path: '/rsa-calculator',
+    keywords: 'calculator cost price estimate towing distance',
+  },
+  {
+    title: 'Career',
+    desc: 'Explore open job positions at HRA',
+    path: '/career',
+    keywords: 'career jobs hiring openings vacancy apply',
+  },
+  {
+    title: '24/7 Roadside Assistance India',
+    desc: 'Pan-India breakdown & towing coverage',
+    path: '/breakdown-towing-services-india',
+    keywords: 'india breakdown towing landing emergency highway',
+  },
+  {
+    title: 'My Account',
+    desc: 'View your active plans, orders and profile',
+    path: '/my-account',
+    keywords: 'account profile my plans orders login',
+  },
+  {
+    title: 'Privacy Policy',
+    desc: 'Privacy and data protection policy',
+    path: '/privacy-policy',
+    keywords: 'privacy policy personal information data',
+  },
+  {
+    title: 'Terms & Conditions',
+    desc: 'Program terms, conditions & exclusions',
+    path: '/terms-and-conditions',
+    keywords: 'terms conditions definitions coverage disclaimer',
+  },
+  {
+    title: 'Refund Policy',
+    desc: 'Cancellation and refund schedule',
+    path: '/refund-policy',
+    keywords: 'refund cancellation policy pro-rata',
+  },
 ];
 
+const SITE_SECTIONS = [
+  {
+    title: 'Download Mobile App (Customer, Provider & Agent)',
+    desc: 'Download our mobile app from Google Play Store or App Store to book & track roadside assistance.',
+    path: '/',
+    keywords: 'mobile app download google play store app store qr code customer app provider app agent app android ios',
+  },
+  {
+    title: 'How Roadside Rescue Works (3 Steps)',
+    desc: 'Call 1800 212 1833, nearest GPS partner dispatched, back on the road safely.',
+    path: '/',
+    keywords: 'how it works 3 steps gps dispatch toll free 1800 212 1833',
+  },
+  {
+    title: 'Our Marquee Clients & Valued Partners',
+    desc: 'Strategic partnerships with India’s leading automotive, EV, and insurance brands.',
+    path: '/about-us',
+    keywords: 'marquee clients valued partners brands mobility ecosystem',
+  },
+  {
+    title: 'General Conditions & Arbitration (Plans)',
+    desc: '18 General Conditions, 7-day cooling period, 7-year vehicle age limit, non-covered events, cancellation table & Surat jurisdiction.',
+    path: '/plans',
+    keywords:
+      'general conditions un-located unattended off road repair labour excessive usage cooling period 7 days 7 years call centre non covered events special exclusions inter border accidental handover refusal cancellation arbitration surat',
+  },
+  {
+    title: '24/7 Emergency Helpline & Surat Head Office',
+    desc: 'Roadside help: 18002121833 | 9512245678 • Policy purchase: 9512045678 • Head Office: +91 261-4390007 • info@hindustanassistance.in',
+    path: '/contact',
+    keywords: 'helpline toll free 18002121833 1800 212 1833 0261-4390007 261-4390007 9512245678 9512045678 info@hindustanassistance.in surat branch office address ring road 395002 21st century business centre',
+  },
+];
+
+function matchesAllTokens(text, qLower) {
+  const haystack = String(text || '').toLowerCase();
+  const tokens = qLower.split(/\s+/).filter(Boolean);
+  return tokens.every((t) => haystack.includes(t));
+}
+
 const TYPE_META = {
-  page: { label: 'Pages', icon: LayoutGrid, color: 'text-blue-600 bg-blue-50' },
+  page: { label: 'Pages & Sections', icon: LayoutGrid, color: 'text-blue-600 bg-blue-50' },
+  onpage: { label: 'On This Page', icon: Search, color: 'text-green-700 bg-green-50' },
   service: { label: 'Services', icon: Wrench, color: 'text-indigo-600 bg-indigo-50' },
   plan: { label: 'Plans', icon: Shield, color: 'text-emerald-600 bg-emerald-50' },
   blog: { label: 'Blogs', icon: FileText, color: 'text-purple-600 bg-purple-50' },
@@ -89,13 +238,44 @@ export default function GlobalSearch({ open, onClose }) {
   const pageMatches = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return STATIC_PAGES.slice(0, 6).map((p) => ({ type: 'page', title: p.title, desc: p.desc, path: p.path }));
-    return STATIC_PAGES.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.desc.toLowerCase().includes(q) ||
-        p.keywords.toLowerCase().includes(q)
+
+    const pages = STATIC_PAGES.filter((p) =>
+      matchesAllTokens(`${p.title} ${p.desc} ${p.keywords}`, q)
     ).map((p) => ({ type: 'page', title: p.title, desc: p.desc, path: p.path }));
-  }, [query]);
+
+    const sections = SITE_SECTIONS.filter((s) =>
+      matchesAllTokens(`${s.title} ${s.desc} ${s.keywords}`, q)
+    ).map((s) => ({ type: 'page', title: s.title, desc: s.desc, path: s.path }));
+
+    // Scan all visible text on the current page (headings, paragraphs, links, footer, tables, etc.)
+    const onPageMatches = [];
+    if (open && q.length >= 2 && typeof document !== 'undefined') {
+      const seenTexts = new Set();
+      const candidates = document.querySelectorAll('h1, h2, h3, h4, p, li, a, td, th, span, button');
+      for (const el of candidates) {
+        if (el.closest('[data-global-search-modal]')) continue;
+        if (el.tagName === 'SPAN' && el.children.length > 0) continue;
+        const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!text || text.length < 3 || text.length > 260) continue;
+        if (!matchesAllTokens(text, q)) continue;
+        const key = text.toLowerCase();
+        if (seenTexts.has(key)) continue;
+        seenTexts.add(key);
+
+        const sectionEl = el.closest('section, footer');
+        const sectionHeading = sectionEl?.querySelector('h1, h2, h3')?.innerText?.trim();
+        onPageMatches.push({
+          type: 'onpage',
+          title: text.length > 85 ? `${text.slice(0, 85)}...` : text,
+          desc: sectionHeading ? `Found in "${sectionHeading}" on this page` : el.closest('footer') ? 'Found in Footer on this page' : 'Found on this page',
+          element: el,
+        });
+        if (onPageMatches.length >= 8) break;
+      }
+    }
+
+    return [...onPageMatches, ...sections, ...pages];
+  }, [query, open]);
 
   React.useEffect(() => {
     const q = query.trim();
@@ -110,13 +290,14 @@ export default function GlobalSearch({ open, onClose }) {
       setLoading(true);
       const qLower = q.toLowerCase();
 
-      const [servicesRes, blogsRes, newsRes, careersRes, faqsRes, plansRes] = await Promise.allSettled([
+      const [servicesRes, blogsRes, newsRes, careersRes, faqsRes, plansRes, spotlightsRes] = await Promise.allSettled([
         websiteApi.get(endpoints.services()),
         websiteApi.get(endpoints.blogs(), { params: { search: q, page: 1 } }),
         websiteApi.get(endpoints.news(), { params: { search: q, limit: 8, page: 1 } }),
         websiteApi.get(endpoints.careers()),
         websiteApi.get(endpoints.faqs(), { params: { search: q } }),
         websiteApi.get(endpoints.plans()),
+        websiteApi.get(endpoints.spotlights()),
       ]);
 
       if (!active) return;
@@ -146,15 +327,35 @@ export default function GlobalSearch({ open, onClose }) {
         extractRows(plansRes.value.data)
           .filter((item) => {
             const title = item.title || item.name || '';
-            return title.toLowerCase().includes(qLower);
+            const desc = stripHtml(item.description || item.subtitle || '');
+            return matchesAllTokens(`${title} ${desc}`, qLower);
           })
           .slice(0, 4)
           .forEach((item) => {
             collected.push({
               type: 'plan',
               title: item.title || item.name || 'Plan',
-              desc: 'View RSA plan details and pricing',
+              desc: stripHtml(item.description || item.subtitle || 'View RSA plan details and pricing'),
               path: '/plans',
+            });
+          });
+      }
+
+      if (spotlightsRes.status === 'fulfilled') {
+        extractRows(spotlightsRes.value.data)
+          .filter((item) => {
+            const title = item.title || '';
+            const desc = stripHtml(item.description || '');
+            const cat = item.category || '';
+            return matchesAllTokens(`${title} ${desc} ${cat}`, qLower);
+          })
+          .slice(0, 4)
+          .forEach((item) => {
+            collected.push({
+              type: 'news',
+              title: item.title || 'Spotlight',
+              desc: stripHtml(item.description || ''),
+              path: '/spotlights',
             });
           });
       }
@@ -251,13 +452,32 @@ export default function GlobalSearch({ open, onClose }) {
 
   const allResults = [...pageMatches, ...apiResults];
 
-  const handleSelect = (path) => {
+  const handleSelect = (item) => {
     onClose();
-    navigate(path);
+    if (item.element && document.contains(item.element)) {
+      const targetEl = item.element;
+      setTimeout(() => {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const prevOutline = targetEl.style.outline;
+        const prevBg = targetEl.style.backgroundColor;
+        const prevRadius = targetEl.style.borderRadius;
+        targetEl.style.outline = '3px solid #f59e0b';
+        targetEl.style.backgroundColor = 'rgba(254, 243, 199, 0.45)';
+        targetEl.style.borderRadius = '6px';
+        setTimeout(() => {
+          targetEl.style.outline = prevOutline;
+          targetEl.style.backgroundColor = prevBg;
+          targetEl.style.borderRadius = prevRadius;
+        }, 2200);
+      }, 80);
+      return;
+    }
+    if (item.path) navigate(item.path);
   };
 
   return (
     <div
+      data-global-search-modal="true"
       className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4"
       onClick={onClose}
     >
@@ -301,7 +521,7 @@ export default function GlobalSearch({ open, onClose }) {
                 <button
                   key={`${item.type}-${item.path}-${idx}`}
                   type="button"
-                  onClick={() => handleSelect(item.path)}
+                  onClick={() => handleSelect(item)}
                   className="w-full text-left flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
                 >
                   <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${meta.color}`}>

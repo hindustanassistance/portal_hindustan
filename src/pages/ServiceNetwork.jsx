@@ -14,6 +14,7 @@ import {
   Award,
   ArrowRight,
   RotateCcw,
+  Phone,
 } from 'lucide-react';
 import { websiteApi, endpoints } from '../api/client';
 import Head from '../components/Head';
@@ -237,8 +238,6 @@ const DEFAULT_PROVIDERS = [
   },
 ];
 
-const SERVICE_FILTERS = ['All', 'Towing', 'Flatbed', 'On-site Repair', 'Battery Jumpstart', 'EV Support'];
-
 const CLEAN_MAP_STYLES = [
   { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
@@ -260,6 +259,8 @@ function getPinIcon(isActive) {
 
 export default function ServiceNetwork() {
   const [providers, setProviders] = React.useState([]);
+  const [totalPartners, setTotalPartners] = React.useState(0);
+  const [serviceCategories, setServiceCategories] = React.useState([]);
   const [loadingProviders, setLoadingProviders] = React.useState(true);
   const [providersError, setProvidersError] = React.useState(null);
   const [selectedState, setSelectedState] = React.useState('All');
@@ -271,6 +272,26 @@ export default function ServiceNetwork() {
 
   React.useEffect(() => {
     let active = true;
+    websiteApi
+      .get(endpoints.serviceCategories())
+      .then((res) => {
+        if (!active) return;
+        const payload = res.data;
+        const rows = Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload?.categories)
+            ? payload.categories
+            : Array.isArray(payload?.results)
+              ? payload.results
+              : Array.isArray(payload)
+                ? payload
+                : [];
+        if (rows.length > 0) {
+          setServiceCategories(rows);
+        }
+      })
+      .catch(() => {});
+
     setLoadingProviders(true);
     setProvidersError(null);
     websiteApi
@@ -293,7 +314,7 @@ export default function ServiceNetwork() {
             const lng = Number(item.longitude ?? item.lng);
             if (!lat || !lng || Number.isNaN(lat) || Number.isNaN(lng)) return null;
 
-            let normalizedServices = ['Towing', 'On-site Repair', 'Battery Jumpstart'];
+            let normalizedServices = [];
             if (Array.isArray(item.services) && item.services.length > 0) {
               normalizedServices = item.services
                 .map((s) => (typeof s === 'string' ? s : s?.title || s?.name || ''))
@@ -303,11 +324,26 @@ export default function ServiceNetwork() {
                 .split(',')
                 .map((s) => s.trim())
                 .filter(Boolean);
+            } else if (Array.isArray(item.service_categories) && item.service_categories.length > 0) {
+              normalizedServices = item.service_categories
+                .map((s) => (typeof s === 'string' ? s : s?.title || s?.name || s?.category_name || ''))
+                .filter(Boolean);
             }
+
+            const rawCategoryIds = Array.isArray(item.service_category_ids)
+              ? item.service_category_ids
+              : Array.isArray(item.category_ids)
+                ? item.category_ids
+                : Array.isArray(item.service_categories)
+                  ? item.service_categories.map((c) => c?.id ?? c?.category_id ?? c)
+                  : item.category_id
+                    ? [item.category_id]
+                    : [];
 
             return {
               id: item.id ?? item.pk ?? `provider-${idx}`,
-              name: item.name || item.business_name || item.company_name || item.shop_name || item.title || 'HRA Service Partner',
+              name: 'Hindustan Roadside Assistance',
+              phone: '9512245678',
               city: item.city?.title || item.city?.name || item.city_name || (typeof item.city === 'string' ? item.city : ''),
               state: item.state?.title || item.state?.name || item.state_name || (typeof item.state === 'string' ? item.state : ''),
               lat,
@@ -315,12 +351,15 @@ export default function ServiceNetwork() {
               coverage: item.coverage_radius || item.coverage || '40 km radius',
               responseTime: item.response_time || item.avg_response_time || '25–35 mins',
               availability: item.availability || '24/7 Active',
+              serviceCategoryIds: rawCategoryIds.map((v) => Number(v)).filter((n) => !Number.isNaN(n)),
               services: normalizedServices,
             };
           })
           .filter(Boolean);
 
         setProviders(valid);
+        const apiTotal = Number(payload?.meta?.total ?? payload?.total ?? payload?.total_partners);
+        setTotalPartners(!Number.isNaN(apiTotal) && apiTotal > 0 ? apiTotal : valid.length);
         setActiveProvider(valid[0] || null);
       })
       .catch((err) => {
@@ -328,6 +367,7 @@ export default function ServiceNetwork() {
         if (active) {
           setProvidersError(err);
           setProviders([]);
+          setTotalPartners(0);
           setActiveProvider(null);
         }
       })
@@ -344,12 +384,36 @@ export default function ServiceNetwork() {
     return ['All', ...unique];
   }, [providers]);
 
+  const uniqueCitiesCount = React.useMemo(
+    () => new Set(providers.map((p) => p.city).filter(Boolean)).size,
+    [providers]
+  );
+
+  const uniqueStatesCount = React.useMemo(
+    () => Math.max(0, states.length - 1),
+    [states]
+  );
+
+  const serviceFilterOptions = React.useMemo(() => {
+    const dynamicCats = serviceCategories
+      .map((c) => ({
+        id: c.id ?? c.category_id ?? c.slug ?? c.title ?? c.name,
+        title: c.title || c.name || c.category_name || c.service_category_name || c.label || '',
+      }))
+      .filter((c) => c.title);
+    return [{ id: 'All', title: 'All' }, ...dynamicCats];
+  }, [serviceCategories]);
+
   const filteredProviders = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const activeCat = serviceFilterOptions.find((opt) => opt.title === selectedService);
     return providers.filter((p) => {
       const matchState = selectedState === 'All' || p.state === selectedState;
       const matchService =
         selectedService === 'All' ||
+        (activeCat &&
+          activeCat.id !== 'All' &&
+          (p.serviceCategoryIds || []).map(String).includes(String(activeCat.id))) ||
         (p.services || []).some((s) => s.toLowerCase().includes(selectedService.toLowerCase()));
       const matchSearch =
         !q ||
@@ -358,7 +422,7 @@ export default function ServiceNetwork() {
         p.state.toLowerCase().includes(q);
       return matchState && matchService && matchSearch;
     });
-  }, [providers, selectedState, selectedService, searchQuery]);
+  }, [providers, serviceFilterOptions, selectedState, selectedService, searchQuery]);
 
   const handleSelectProvider = (provider) => {
     setActiveProvider(provider);
@@ -401,7 +465,11 @@ export default function ServiceNetwork() {
               style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
             >
               <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              <span>Live Pan-India Coverage · 7,500+ Partners</span>
+              <span>
+                {loadingProviders
+                  ? 'Syncing Pan-India Coverage...'
+                  : `Live Pan-India Coverage · ${totalPartners} Active Partners`}
+              </span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
@@ -414,10 +482,10 @@ export default function ServiceNetwork() {
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
               {[
-                { label: 'Active Service Hubs', value: `${providers.length}+ Cities`, icon: MapPin },
-                { label: 'Authorised Network', value: '7,500+ Partners', icon: Award },
-                { label: 'Round-the-Clock', value: '24/7 Support', icon: Shield },
-                { label: 'Avg Dispatch Time', value: '25–30 Mins', icon: Clock },
+                { label: 'Active Cities', value: loadingProviders ? '...' : `${uniqueCitiesCount} Cities`, icon: MapPin },
+                { label: 'Authorised Network', value: loadingProviders ? '...' : `${totalPartners} Partners`, icon: Award },
+                { label: 'States Covered', value: loadingProviders ? '...' : `${uniqueStatesCount} States`, icon: Shield },
+                { label: 'Service Categories', value: loadingProviders ? '...' : `${serviceCategories.length} Services`, icon: Clock },
               ].map((stat) => {
                 const Icon = stat.icon;
                 return (
@@ -480,21 +548,24 @@ export default function ServiceNetwork() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1" style={{ gap: '8px' }}>
               <span className="text-xs font-semibold text-gray-500 mr-1">Filter by service:</span>
-              {SERVICE_FILTERS.map((svc) => {
-                const active = selectedService === svc;
+              {serviceFilterOptions.map((svc) => {
+                const active = selectedService === svc.title;
                 return (
                   <button
-                    key={svc}
+                    key={svc.id}
                     type="button"
-                    onClick={() => setSelectedService(svc)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                      active ? 'text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                    style={active ? { backgroundColor: '#1B3A6B' } : undefined}
+                    onClick={() => setSelectedService(svc.title)}
+                    className="rounded-full text-xs font-semibold transition-all"
+                    style={{
+                      padding: '7px 16px',
+                      backgroundColor: active ? '#1B3A6B' : '#f3f4f6',
+                      color: active ? '#ffffff' : '#374151',
+                      boxShadow: active ? '0 2px 6px rgba(27, 58, 107, 0.25)' : 'none',
+                    }}
                   >
-                    {svc}
+                    {svc.title}
                   </button>
                 );
               })}
@@ -563,6 +634,13 @@ export default function ServiceNetwork() {
                           <div className="text-xs text-gray-600 mt-0.5">
                             {activeProvider.city}, {activeProvider.state}
                           </div>
+                          <a
+                            href="tel:9512245678"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-primary mt-1 hover:underline"
+                          >
+                            <Phone className="w-3 h-3" />
+                            <span>9512245678</span>
+                          </a>
                           <div className="text-xs font-semibold text-gray-700 mt-1">
                             Avg Arrival: {activeProvider.responseTime} • {activeProvider.coverage}
                           </div>
@@ -593,6 +671,13 @@ export default function ServiceNetwork() {
                         {activeProvider.city}, {activeProvider.state}
                       </span>
                     </p>
+                    <a
+                      href="tel:9512245678"
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white mt-2 bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      <Phone className="w-3.5 h-3.5" style={{ color: '#F5A623' }} />
+                      <span>9512245678</span>
+                    </a>
                   </div>
 
                   <div className="p-5 space-y-4">
@@ -684,7 +769,7 @@ export default function ServiceNetwork() {
                           <div className="min-w-0">
                             <div className="font-semibold text-sm text-gray-900 truncate">{provider.name}</div>
                             <div className="text-xs text-gray-500 truncate">
-                              {provider.city}, {provider.state} · {provider.responseTime}
+                              {provider.city}, {provider.state} · 9512245678
                             </div>
                           </div>
                           <ArrowRight

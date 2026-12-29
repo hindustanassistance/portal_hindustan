@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { API_BASE, setAuthToken } from '../api/client';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { endpoints, WEBSITE_API_TOKEN, setAuthToken } from '../api/client';
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = 'auth_tokens_v1';
+const STORAGE_KEY = 'hra_customer_token_v1';
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
@@ -10,166 +10,184 @@ export function useAuth() {
   return ctx;
 }
 
-function readStoredTokens() {
+function readStoredToken() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token || null;
   } catch {
     return null;
   }
 }
 
-function saveTokens(tokens) {
+function saveStoredToken(token, remember = false) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tokens));
-    setAuthToken(tokens?.access || null);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, remember }));
+    setAuthToken(token || null);
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }
 
-function clearTokens() {
+function clearStoredToken() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     setAuthToken(null);
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
-  const refreshPromiseRef = useRef(null);
 
-  const fetchProfile = useCallback(async (accessToken) => {
-    if (!accessToken) throw new Error('No access token provided');
-    const res = await fetch(`${API_BASE}/api/auth/profile/`, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-      credentials: 'omit',
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw data || new Error('Failed to fetch profile');
-    return data;
+  const buildHeaders = useCallback((token, extraHeaders = {}) => {
+    const headers = {
+      Accept: 'application/json',
+      ...extraHeaders,
+    };
+    if (WEBSITE_API_TOKEN) {
+      headers['X-Website-Api-Token'] = WEBSITE_API_TOKEN;
+    }
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
   }, []);
 
+  const fetchProfile = useCallback(
+    async (token) => {
+      if (!token) throw new Error('No access token');
+      const res = await fetch(endpoints.customerProfile(), {
+        method: 'GET',
+        headers: buildHeaders(token),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 401 || res.status === 403) {
+        const err = new Error(data?.msg || 'Session expired');
+        err.status = res.status;
+        throw err;
+      }
+      if (!res.ok || data?.res !== 'success' || !data?.data) {
+        const err = new Error(data?.msg || 'Failed to fetch customer profile');
+        err.status = res.status;
+        throw err;
+      }
+      return data.data;
+    },
+    [buildHeaders]
+  );
+
   useEffect(() => {
-    const tokens = readStoredTokens();
-    if (!tokens?.access) {
+    const token = readStoredToken();
+    if (!token) {
       setReady(true);
       return;
     }
-    setAuthToken(tokens.access);
-    fetchProfile(tokens.access)
+    setAuthToken(token);
+    fetchProfile(token)
       .then((profile) => setUser(profile))
-      .catch(() => setUser(null))
+      .catch((err) => {
+        if (err?.status === 401 || err?.status === 403) {
+          clearStoredToken();
+          setUser(null);
+        }
+      })
       .finally(() => setReady(true));
   }, [fetchProfile]);
 
-  const login = useCallback(async ({ email, password, remember = false, communication_consent = false }) => {
-    clearTokens();
-    const res = await fetch(`${API_BASE}/api/auth/token/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      credentials: 'omit',
-      body: JSON.stringify({ email, password, communication_consent }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw data || new Error(`Login failed (${res.status})`);
-    const access = data?.access;
-    const refresh = data?.refresh;
-    if (!access) throw new Error('Login did not return an access token.');
-    saveTokens({ access, refresh, remember });
-    const profile = await fetchProfile(access);
-    setUser(profile);
-    return { profile, tokens: { access, refresh } };
-  }, [fetchProfile]);
+  const login = useCallback(
+    async ({ login: loginId, email, password, remember = false }) => {
+      clearStoredToken();
+      const identifier = String(loginId ?? email ?? '').trim();
+      const res = await fetch(endpoints.customerLogin(), {
+        method: 'POST',
+        headers: buildHeaders(null, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          login: identifier,
+          password,
+          remember: Boolean(remember),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || data?.res !== 'success' || !data?.token) {
+        throw new Error(data?.msg || `Login failed (${res.status})`);
+      }
+      saveStoredToken(data.token, remember);
+      const profile = data.customer || (await fetchProfile(data.token));
+      setUser(profile);
+      return { profile, token: data.token };
+    },
+    [buildHeaders, fetchProfile]
+  );
 
   const logout = useCallback(async () => {
+    const token = readStoredToken();
     try {
-      await fetch(`${API_BASE}/api/auth/logout/`, { method: 'POST', credentials: 'include' });
+      if (token) {
+        await fetch(endpoints.customerLogout(), {
+          method: 'POST',
+          headers: buildHeaders(token),
+        });
+      }
     } catch {
       // ignore
     }
-    clearTokens();
+    clearStoredToken();
     setUser(null);
-  }, []);
+  }, [buildHeaders]);
 
-  const refreshAccessToken = useCallback(async () => {
-    const tokens = readStoredTokens();
-    if (!tokens?.refresh) throw new Error('No refresh token available');
-    if (!refreshPromiseRef.current) {
-      refreshPromiseRef.current = (async () => {
-        try {
-          const res = await fetch(`${API_BASE}/api/auth/token/refresh/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            credentials: 'omit',
-            body: JSON.stringify({ refresh: tokens.refresh }),
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok || !data?.access) {
-            clearTokens();
-            setUser(null);
-            throw data || new Error('Failed to refresh token');
-          }
-          const updated = { ...tokens, access: data.access };
-          saveTokens(updated);
-          return updated;
-        } finally {
-          refreshPromiseRef.current = null;
-        }
-      })();
-    }
-    return refreshPromiseRef.current;
-  }, []);
-
-  const fetchWithAuth = useCallback(async (input, init = {}) => {
-    const url = typeof input === 'string' ? input : input.url;
-    const opts = { ...(typeof input === 'string' ? init : input), ...init };
-    opts.headers = { ...(opts.headers || {}) };
-    const tokens = readStoredTokens();
-    if (tokens?.access) {
-      opts.headers.Authorization = `Bearer ${tokens.access}`;
-    }
-    opts.credentials = opts.credentials || 'omit';
-    let res = await fetch(url, opts);
-    if (res.status !== 401) return res;
-    try {
-      const refreshed = await refreshAccessToken();
-      opts.headers.Authorization = `Bearer ${refreshed.access}`;
-      res = await fetch(url, opts);
+  const fetchWithAuth = useCallback(
+    async (url, opts = {}) => {
+      const token = readStoredToken();
+      if (!token) {
+        clearStoredToken();
+        setUser(null);
+        throw new Error('Not authenticated');
+      }
+      const res = await fetch(url, {
+        ...opts,
+        headers: buildHeaders(token, opts.headers || {}),
+      });
+      if (res.status === 401) {
+        clearStoredToken();
+        setUser(null);
+      }
       return res;
-    } catch {
-      return res;
-    }
-  }, [refreshAccessToken]);
+    },
+    [buildHeaders]
+  );
 
-  const register = useCallback(async ({ username, email, password, communication_consent }) => {
-    const res = await fetch(`${API_BASE}/api/auth/register/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      credentials: 'omit',
-      body: JSON.stringify({ username, email, password, communication_consent }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return { ok: false, error: data || new Error(`Register failed (${res.status})`) };
-    if (data?.access) {
-      const tokens = { access: data.access, refresh: data.refresh };
-      saveTokens(tokens);
-      const profile = await fetchProfile(data.access);
-      setUser(profile);
-      return { ok: true, profile, tokens };
-    }
-    return { ok: true, data };
+  const refreshProfile = useCallback(async () => {
+    const token = readStoredToken();
+    if (!token) return null;
+    const profile = await fetchProfile(token);
+    setUser(profile);
+    return profile;
   }, [fetchProfile]);
 
+  const updateToken = useCallback((newToken) => {
+    if (newToken) {
+      saveStoredToken(newToken, true);
+    }
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, ready, login, logout, register, fetchWithAuth }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        ready,
+        loading: !ready,
+        login,
+        logout,
+        fetchWithAuth,
+        refreshProfile,
+        updateToken,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

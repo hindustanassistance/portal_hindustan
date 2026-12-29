@@ -420,7 +420,7 @@ export default function JoinNetwork() {
                 <div className="border-t border-white/20 pt-4 flex flex-col gap-3">
                   <p className="text-xs text-blue-100">Already a provider or agent?</p>
                   <a
-                    href="https://play.google.com/store/apps/details?id=hindustan.partner.serviceprovider"
+                    href="https://play.google.com/store/apps/details?id=com.hindustanassistance.hindustan_drsa"
                     target="_blank"
                     rel="noreferrer"
                     className="block w-full text-center bg-white text-primary font-semibold text-xs sm:text-sm py-2.5 rounded-lg hover:bg-gray-100 transition-colors"
@@ -428,7 +428,7 @@ export default function JoinNetwork() {
                     Provider App
                   </a>
                   <a
-                    href="https://play.google.com/store/apps/details?id=hindustan.partner.agent&hl=en"
+                    href="https://play.google.com/store/apps/details?id=com.hindustanassistance.hindustan_partners"
                     target="_blank"
                     rel="noreferrer"
                     className="block w-full text-center border border-white/50 text-white font-semibold text-xs sm:text-sm py-2.5 rounded-lg hover:bg-white/10 transition-colors"

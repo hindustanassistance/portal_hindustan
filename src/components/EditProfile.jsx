@@ -1,96 +1,328 @@
 import React from 'react';
-import { User, Mail, Save } from 'lucide-react';
-import { API_BASE } from '../api/client';
+import { CheckCircle2, FileText, Mail, MapPin, Phone, Save, Shield, User } from 'lucide-react';
+import { endpoints } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function EditProfile() {
-  const {
-      fetchWithAuth: e
-    } = useAuth(),
-    [t, s] = React.useState({
-      username: "",
-      email: "",
-      first_name: "",
-      last_name: ""
-    }),
-    [i, o] = React.useState(!0),
-    [l, u] = React.useState(!1),
-    [p, f] = React.useState(null),
-    [m, y] = React.useState({});
+  const { fetchWithAuth, setUser } = useAuth();
+  const [form, setForm] = React.useState({
+    name: '',
+    email: '',
+    phone: '',
+    alternet_phone: '',
+    address: '',
+    gst: '',
+    unique_id: '',
+  });
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [message, setMessage] = React.useState(null);
+  const [isError, setIsError] = React.useState(false);
+
   React.useEffect(() => {
-    let S = !0;
-    async function E() {
-      try {
-        const R = await e(`${API_BASE}/api/auth/profile/`, {
-          method: "GET",
-          headers: {
-            Accept: "application/json"
-          }
-        });
-        let _ = null;
-        try {
-          _ = await R.json();
-        } catch {
-          if (!R.ok) throw new Error("Failed to load profile (non-JSON response).");
+    let active = true;
+    fetchWithAuth(endpoints.customerProfile())
+      .then(async (res) => {
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || payload?.res !== 'success' || !payload?.data) {
+          throw new Error(payload?.msg || 'Failed to load profile.');
         }
-        if (!R.ok) throw _ || new Error("Failed to fetch profile.");
-        S && _ && (s({
-          username: _.username || "",
-          email: _.email || "",
-          first_name: _.first_name || "",
-          last_name: _.last_name || ""
-        }), y({}), f(null));
-      } catch (R) {
-        if (console.error("Failed to fetch profile", R), S) if (R && typeof R == "object" && !Array.isArray(R)) {
-          const _ = R.non_field_errors || R.detail || R.message;
-          f(_ || "Failed to load profile."), y(R);
-        } else f(R.message || String(R) || "Failed to load profile.");
-      } finally {
-        S && o(!1);
-      }
-    }
-    return E(), () => {
-      S = !1;
-    };
-  }, [e]);
-  const j = S => s(E => ({
-    ...E,
-    [S.target.name]: S.target.value
-  }));
-  async function b(S) {
-    S.preventDefault(), u(!0), f(null), y({});
-    try {
-      console.log("Outgoing profile payload:", t);
-      const E = await e(`${API_BASE}/api/auth/profile/edit/`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json"
-        },
-        body: JSON.stringify(t)
+        if (active) {
+          const d = payload.data;
+          setForm({
+            name: d.name || '',
+            email: d.email || '',
+            phone: d.phone || '',
+            alternet_phone: d.alternet_phone || '',
+            address: d.address || '',
+            gst: d.gst || '',
+            unique_id: d.unique_id || '',
+          });
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setIsError(true);
+          setMessage(err?.message || 'Unable to load profile.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      let R = null;
-      try {
-        R = await E.json();
-      } catch {
-        if (!E.ok) throw new Error("Update failed (non-JSON response).");
+    return () => {
+      active = false;
+    };
+  }, [fetchWithAuth]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    setIsError(false);
+
+    try {
+      const res = await fetchWithAuth(endpoints.customerUpdateProfile(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name,
+          phone: form.phone,
+          alternet_phone: form.alternet_phone,
+          address: form.address,
+          gst: form.gst,
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || payload?.res !== 'success') {
+        throw new Error(payload?.msg || 'Failed to update profile.');
       }
-      if (!E.ok) throw R || new Error("Update failed.");
-      R && typeof R == "object" && s({
-        username: R.username || "",
-        email: R.email || "",
-        first_name: R.first_name || "",
-        last_name: R.last_name || ""
-      }), f("Profile updated.");
-    } catch (E) {
-      if (console.error("Save failed", E), E && typeof E == "object" && !Array.isArray(E)) {
-        y(E);
-        const R = E.non_field_errors || E.detail;
-        f(R || "Please fix the errors below.");
-      } else f(E.message || String(E) || "Update failed.");
+      if (payload.data) {
+        setUser(payload.data);
+      }
+      setMessage('Profile updated successfully.');
+      setIsError(false);
+    } catch (err) {
+      setMessage(err?.message || 'Failed to update profile.');
+      setIsError(true);
     } finally {
-      u(!1);
+      setSaving(false);
     }
   }
-  return i ? <div className="p-6">Loading profile…</div> : <form onSubmit={b} className="grid grid-cols-1 gap-4 max-w-2xl" aria-busy={l ? "true" : "false"}><div><label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">Username</label><div className="relative"><User aria-hidden={!0} className="absolute left-3 top-3 h-4 w-4 text-gray-400" /><input id="username" name="username" value={t.username} onChange={j} required={!0} disabled={l} className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition disabled:opacity-60" /></div>{m.username && <div className="text-sm text-red-600 mt-1">{String(m.username)}</div>}</div><div><label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label><div className="relative"><Mail aria-hidden={!0} className="absolute left-3 top-3 h-4 w-4 text-gray-400" /><input id="email" name="email" type="email" value={t.email} onChange={j} required={!0} disabled={l} className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition disabled:opacity-60" /></div>{m.email && <div className="text-sm text-red-600 mt-1">{String(m.email)}</div>}</div><div><label htmlFor="first_name" className="block text-sm font-medium text-gray-700 mb-1">First name</label><input id="first_name" name="first_name" value={t.first_name} onChange={j} disabled={l} className="w-full pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition disabled:opacity-60" />{m.first_name && <div className="text-sm text-red-600 mt-1">{String(m.first_name)}</div>}</div><div><label htmlFor="last_name" className="block text-sm font-medium text-gray-700 mb-1">Last name</label><input id="last_name" name="last_name" value={t.last_name} onChange={j} disabled={l} className="w-full pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition disabled:opacity-60" />{m.last_name && <div className="text-sm text-red-600 mt-1">{String(m.last_name)}</div>}</div><div className="flex items-center gap-3 mt-2"><button type="submit" disabled={l} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-semibold disabled:opacity-50">{l ? "Saving…" : <><Save className="inline-block mr-2 h-4 w-4" /> Save</>}</button><div aria-live="polite" className="text-sm text-gray-600">{p}</div></div></form>;
+
+  if (loading) {
+    return <div className="p-6 text-sm text-gray-500">Loading profile...</div>;
+  }
+
+  const inputBaseStyle = {
+    width: '100%',
+    height: '44px',
+    paddingLeft: '40px',
+    paddingRight: '14px',
+    border: '1px solid #cbd5e1',
+    borderRadius: '12px',
+    fontSize: '14px',
+    color: '#0f172a',
+    backgroundColor: '#ffffff',
+    outline: 'none',
+    boxSizing: 'border-box',
+  };
+
+  const readOnlyStyle = {
+    ...inputBaseStyle,
+    border: '1px solid #e2e8f0',
+    backgroundColor: '#f1f5f9',
+    color: '#64748b',
+    cursor: 'not-allowed',
+  };
+
+  const iconStyle = {
+    position: 'absolute',
+    left: '13px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    width: '16px',
+    height: '16px',
+    color: '#94a3b8',
+    pointerEvents: 'none',
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        <div className="flex items-center gap-3">
+          <div
+            style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              backgroundColor: '#eff6ff',
+              color: '#044b90',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <User className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-extrabold text-gray-900">Edit Customer Profile</h2>
+            <p className="text-xs text-gray-500">
+              Update your contact details, GST, and service address for faster RSA dispatch.
+            </p>
+          </div>
+        </div>
+        {form.unique_id && (
+          <span
+            className="text-xs font-bold px-3 py-1 rounded-full"
+            style={{ backgroundColor: '#eff6ff', color: '#044b90', border: '1px solid #bfdbfe' }}
+          >
+            ID: {form.unique_id}
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            Full Name <span className="text-destructive">*</span>
+          </label>
+          <div style={{ position: 'relative' }}>
+            <User style={iconStyle} />
+            <input
+              name="name"
+              type="text"
+              required
+              value={form.name}
+              onChange={handleChange}
+              placeholder="Enter full name"
+              style={inputBaseStyle}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            Customer ID
+          </label>
+          <div style={{ position: 'relative' }}>
+            <Shield style={iconStyle} />
+            <input type="text" readOnly value={form.unique_id || '—'} style={readOnlyStyle} />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            Email Address
+          </label>
+          <div style={{ position: 'relative' }}>
+            <Mail style={iconStyle} />
+            <input type="email" readOnly value={form.email} style={readOnlyStyle} />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            Mobile Number
+          </label>
+          <div style={{ position: 'relative' }}>
+            <Phone style={iconStyle} />
+            <input
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={handleChange}
+              placeholder="10-digit mobile number"
+              style={inputBaseStyle}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            Alternate Mobile
+          </label>
+          <div style={{ position: 'relative' }}>
+            <Phone style={iconStyle} />
+            <input
+              name="alternet_phone"
+              type="tel"
+              value={form.alternet_phone}
+              onChange={handleChange}
+              placeholder="Optional alternate contact"
+              style={inputBaseStyle}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+            GST Number (Optional)
+          </label>
+          <div style={{ position: 'relative' }}>
+            <FileText style={iconStyle} />
+            <input
+              name="gst"
+              type="text"
+              value={form.gst}
+              onChange={handleChange}
+              placeholder="22AAAAA0000A1Z5"
+              style={inputBaseStyle}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+          Service / Billing Address
+        </label>
+        <div style={{ position: 'relative' }}>
+          <MapPin
+            style={{
+              position: 'absolute',
+              left: '13px',
+              top: '14px',
+              width: '16px',
+              height: '16px',
+              color: '#94a3b8',
+              pointerEvents: 'none',
+            }}
+          />
+          <textarea
+            name="address"
+            rows={3}
+            value={form.address}
+            onChange={handleChange}
+            placeholder="Enter complete address with city and pincode"
+            style={{
+              width: '100%',
+              paddingLeft: '40px',
+              paddingRight: '14px',
+              paddingTop: '11px',
+              paddingBottom: '11px',
+              border: '1px solid #cbd5e1',
+              borderRadius: '12px',
+              fontSize: '14px',
+              color: '#0f172a',
+              backgroundColor: '#ffffff',
+              outline: 'none',
+              boxSizing: 'border-box',
+              resize: 'vertical',
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-gray-200">
+        <div>
+          {message && (
+            <div
+              className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
+                isError ? 'text-red-600' : 'text-green-700'
+              }`}
+            >
+              {!isError && <CheckCircle2 className="w-4 h-4" />}
+              <span>{message}</span>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all disabled:opacity-50"
+          style={{ background: 'linear-gradient(135deg, #044b90 0%, #1e3a8a 100%)' }}
+        >
+          <Save className="w-4 h-4" />
+          <span>{saving ? 'Saving Changes...' : 'Save Changes'}</span>
+        </button>
+      </div>
+    </form>
+  );
 }

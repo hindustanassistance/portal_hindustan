@@ -8,6 +8,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import QuoteFormModal from './components/QuoteFormModal';
 import CookieConsentBanner from './components/CookieConsentBanner';
+import ChatbotWidget from './components/ChatbotWidget';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import Home from './pages/Home';
@@ -17,10 +18,14 @@ import ServicesPage from './pages/ServicesPage';
 import ServiceDetailPage from './pages/ServiceDetailPage';
 import ServiceDetailsByCityPage from './pages/ServiceDetailsByCityPage';
 import Plans from './pages/Plans';
+import SpotlightsPage from './pages/SpotlightsPage';
+import GalleryPage from './pages/GalleryPage';
 import Blogs from './pages/Blogs';
 import BlogDetails from './pages/BlogDetails';
 import News from './pages/News';
 import NewsDetails from './pages/NewsDetails';
+import PressRelease from './pages/PressRelease';
+import PressReleaseDetails from './pages/PressReleaseDetails';
 import Claims from './pages/Claims';
 import FAQ from './pages/FAQ';
 import JoinNetwork from './pages/JoinNetwork';
@@ -70,9 +75,10 @@ function AppLayout() {
         <Outlet key={location.pathname} />
       </div>
       <Footer />
-      <StickyModalButton />
+      {/* <StickyModalButton /> */}
       <QuoteFormModal />
       <CookieConsentBanner />
+      <ChatbotWidget />
     </ModalProvider>
   );
 }
@@ -92,10 +98,14 @@ export default function App() {
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/services/:city/:slug" element={<ServiceDetailsByCityPage />} />
               <Route path="/plans" element={<Plans />} />
+              <Route path="/spotlights" element={<SpotlightsPage />} />
+              <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/blog" element={<Blogs />} />
               <Route path="/blog/:slug" element={<BlogDetails />} />
               <Route path="/news" element={<News />} />
               <Route path="/news/:slug" element={<NewsDetails />} />
+              <Route path="/press-release" element={<PressRelease />} />
+              <Route path="/press-release/:slug" element={<PressReleaseDetails />} />
               <Route path="/claims" element={<Claims />} />
               <Route path="/faq" element={<FAQ />} />
               <Route path="/join-network" element={<JoinNetwork />} />

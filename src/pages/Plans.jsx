@@ -188,6 +188,43 @@ const Plans = () => {
     };
   }, [selectedBrand]);
 
+  // Fetch dynamic General Conditions from CRM Website Settings
+  const [generalConditionsItems, setGeneralConditionsItems] = React.useState([]);
+  const [generalConditionsHtml, setGeneralConditionsHtml] = React.useState('');
+  const [generalConditionsLoading, setGeneralConditionsLoading] = React.useState(true);
+  const [generalConditionsError, setGeneralConditionsError] = React.useState(false);
+  React.useEffect(() => {
+    let active = true;
+    setGeneralConditionsLoading(true);
+    setGeneralConditionsError(false);
+    websiteApi
+      .get(endpoints.plansGeneralConditions())
+      .then((res) => {
+        if (!active) return;
+        const payload = res.data?.data ?? res.data;
+        const items = Array.isArray(payload?.items)
+          ? payload.items
+          : Array.isArray(payload)
+            ? payload
+            : [];
+        const html = payload?.content || payload?.html || '';
+        setGeneralConditionsItems(items);
+        setGeneralConditionsHtml(typeof html === 'string' && html.trim() !== '' ? html : '');
+      })
+      .catch(() => {
+        if (!active) return;
+        setGeneralConditionsItems([]);
+        setGeneralConditionsHtml('');
+        setGeneralConditionsError(true);
+      })
+      .finally(() => {
+        if (active) setGeneralConditionsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Fetch full details (prices & covered items) for each brand plan if not already included
   React.useEffect(() => {
     if (!selectedBrand || !Array.isArray(brandPlans) || brandPlans.length === 0) {
@@ -439,64 +476,245 @@ const Plans = () => {
 
           {/* General Conditions */}
           <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+            <style>{`
+              .hra-gc-list {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+                color: #1f2937;
+                font-size: 14px;
+              }
+              .hra-gc-item {
+                border-left: 4px solid hsl(var(--destructive));
+                padding-left: 16px;
+              }
+              .hra-gc-item h4 {
+                font-weight: 600;
+                font-size: 16px;
+                line-height: 1.45;
+                color: #111827;
+                margin: 0;
+              }
+              .hra-gc-item p {
+                margin-top: 6px;
+                color: #4b5563;
+                line-height: 1.65;
+                font-size: 14px;
+              }
+              .hra-gc-ul {
+                list-style-type: disc;
+                padding-left: 20px;
+                margin-top: 8px;
+                color: #4b5563;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+              }
+              .hra-gc-roman {
+                list-style-type: lower-roman;
+                padding-left: 22px;
+                margin-top: 8px;
+                color: #4b5563;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+              }
+              .hra-gc-table-wrap {
+                padding: 12px 0 4px;
+                overflow-x: auto;
+              }
+              .hra-gc-table {
+                width: 100%;
+                border-collapse: collapse;
+                border: 1px solid #d1d5db;
+                font-size: 14px;
+              }
+              .hra-gc-table thead tr {
+                background-color: hsl(var(--primary));
+                color: #ffffff;
+              }
+              .hra-gc-table th {
+                padding: 12px 14px;
+                font-weight: 600;
+              }
+              .hra-gc-table td {
+                padding: 12px 14px;
+                border-top: 1px solid #d1d5db;
+                color: #1f2937;
+                background-color: #ffffff;
+              }
+              .hra-gc-html h3,
+              .hra-gc-html h4 {
+                font-weight: 600;
+                font-size: 16px;
+                color: #111827;
+                border-left: 4px solid hsl(var(--destructive));
+                padding-left: 16px;
+                margin: 24px 0 6px;
+              }
+              .hra-gc-html h3:first-child,
+              .hra-gc-html h4:first-child {
+                margin-top: 0;
+              }
+              .hra-gc-html p {
+                color: #4b5563;
+                font-size: 14px;
+                line-height: 1.65;
+                padding-left: 20px;
+                margin: 4px 0 10px;
+              }
+              .hra-gc-html ul {
+                list-style-type: disc;
+                padding-left: 40px;
+                color: #4b5563;
+                font-size: 14px;
+                margin: 8px 0 14px;
+              }
+              .hra-gc-html ol {
+                list-style-type: lower-roman;
+                padding-left: 40px;
+                color: #4b5563;
+                font-size: 14px;
+                margin: 8px 0 14px;
+              }
+              .hra-gc-html li {
+                margin-bottom: 5px;
+                line-height: 1.6;
+              }
+              .hra-gc-html table {
+                width: 100%;
+                border-collapse: collapse;
+                border: 1px solid #d1d5db;
+                font-size: 14px;
+                margin: 12px 0;
+              }
+              .hra-gc-html thead tr {
+                background-color: hsl(var(--primary));
+                color: #ffffff;
+              }
+              .hra-gc-html th,
+              .hra-gc-html td {
+                padding: 12px 14px;
+                border-top: 1px solid #d1d5db;
+                text-align: left;
+              }
+              .hra-gc-html th:last-child,
+              .hra-gc-html td:last-child {
+                text-align: right;
+              }
+            `}</style>
             <div className="bg-destructive text-white p-6">
               <h3 className="text-xl font-bold">General Conditions</h3>
             </div>
             <div className="p-4 sm:p-6">
-              <ol className="list-none space-y-6 text-gray-800 text-sm">
-                <li className="border-l-4 border-destructive pl-4">
-                  <h4 className="font-semibold text-base">1. Un-located or Unattended Vehicle</h4>
-                  <p className="mt-1 text-gray-600">
-                    In case of a breakdown, you must provide the correct location of your covered vehicle and be present
-                    at the agreed meeting place when our team arrives.
-                  </p>
-                </li>
-                <li className="border-l-4 border-destructive pl-4">
-                  <h4 className="font-semibold text-base">2. Cooling Period</h4>
-                  <p className="mt-1 text-gray-600">
-                    All benefits under the roadside assistance program become active after 7 days from the purchase date,
-                    unless otherwise specified in your plan.
-                  </p>
-                </li>
-                <li className="border-l-4 border-destructive pl-4">
-                  <h4 className="font-semibold text-base">3. Contacting the Call Centre is Mandatory</h4>
-                  <p className="mt-1 text-gray-600">
-                    Roadside Assistance is available when our 24x7 call center is contacted on Toll-Free{' '}
-                    <b>1800 2121 833</b> (or <b>0261-4390007</b>).
-                  </p>
-                </li>
-                <li className="border-l-4 border-destructive pl-4">
-                  <h4 className="font-semibold text-base">4. Cancellation &amp; Refund Schedule</h4>
-                  <div className="py-3 overflow-x-auto">
-                    <table className="w-full border border-gray-300 text-sm">
-                      <thead>
-                        <tr className="bg-primary text-white">
-                          <th className="p-3 text-left">Program Period Expired</th>
-                          <th className="p-3 text-right">Fee Retained</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white text-gray-800">
-                        <tr className="border-t border-gray-300">
-                          <td className="p-3">Above 40% of the total program period</td>
-                          <td className="p-3 text-right">100%</td>
-                        </tr>
-                        <tr className="border-t border-gray-300">
-                          <td className="p-3">Above 30% up to 40%</td>
-                          <td className="p-3 text-right">75%</td>
-                        </tr>
-                        <tr className="border-t border-gray-300">
-                          <td className="p-3">Above 20% up to 30%</td>
-                          <td className="p-3 text-right">60%</td>
-                        </tr>
-                        <tr className="border-t border-gray-300">
-                          <td className="p-3">Start date up to 20%</td>
-                          <td className="p-3 text-right">50%</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </li>
-              </ol>
+              {generalConditionsLoading ? (
+                <div className="space-y-4 animate-pulse">
+                  {[0, 1, 2, 3].map((sk) => (
+                    <div key={sk} className="border-l-4 border-gray-200 pl-4 space-y-2">
+                      <div className="h-4 w-56 bg-gray-200 rounded" />
+                      <div className="h-3 w-full bg-gray-100 rounded" />
+                    </div>
+                  ))}
+                </div>
+              ) : generalConditionsItems.length > 0 ? (
+                <ol className="hra-gc-list">
+                  {generalConditionsItems.map((cond, cIdx) => {
+                    const renderSubItem = (subText) => {
+                      const str = String(subText || '');
+                      const colonIdx = str.indexOf(':');
+                      if (colonIdx > 0 && colonIdx < 40) {
+                        const prefix = str.slice(0, colonIdx).trim();
+                        const rest = str.slice(colonIdx + 1).trim();
+                        if (prefix && rest) {
+                          return (
+                            <>
+                              <span className="font-semibold text-gray-800 block">{prefix}</span>
+                              {rest}
+                            </>
+                          );
+                        }
+                      }
+                      return str;
+                    };
+                    const apiRefundRows =
+                      (Array.isArray(cond.refund_rows) && cond.refund_rows.length > 0 && cond.refund_rows) ||
+                      (Array.isArray(cond.table_rows) && cond.table_rows.length > 0 && cond.table_rows) ||
+                      (Array.isArray(cond.rows) && cond.rows.length > 0 && cond.rows) ||
+                      (Array.isArray(cond.table) && cond.table.length > 0 && cond.table) ||
+                      [];
+                    const shouldShowRefundTable =
+                      Boolean(cond.show_refund_table) ||
+                      apiRefundRows.length > 0 ||
+                      /as per the table below/i.test(`${cond.content || ''} ${(cond.items || []).join(' ')}`);
+                    const refundRows =
+                      apiRefundRows.length > 0
+                        ? apiRefundRows
+                        : [
+                            { period: 'Above 40% of the total program period', rate: '100%' },
+                            { period: 'Above 30% up to 40% of the total program period', rate: '75%' },
+                            { period: 'Above 20% up to 30% of total program period', rate: '60%' },
+                            { period: 'Program start date up to 20% of program period', rate: '50%' },
+                          ];
+                    return (
+                      <li key={cIdx} className="hra-gc-item">
+                        {cond.title && <h4>{cond.title}</h4>}
+                        {cond.content && <p>{cond.content}</p>}
+                        {Array.isArray(cond.items) && cond.items.length > 0 && (
+                          cond.list_style === 'roman' || cond.list_style === 'lower-roman' ? (
+                            <ol className="hra-gc-roman">
+                              {cond.items.map((sub, sIdx) => (
+                                <li key={sIdx}>{renderSubItem(sub)}</li>
+                              ))}
+                            </ol>
+                          ) : (
+                            <ul className="hra-gc-ul">
+                              {cond.items.map((sub, sIdx) => (
+                                <li key={sIdx}>{renderSubItem(sub)}</li>
+                              ))}
+                            </ul>
+                          )
+                        )}
+                        {shouldShowRefundTable && (
+                          <div className="hra-gc-table-wrap">
+                            <table className="hra-gc-table">
+                              <thead>
+                                <tr>
+                                  <th style={{ textAlign: 'left' }}>
+                                    How much Program Period Expired, as on date of Cancellation request
+                                  </th>
+                                  <th style={{ textAlign: 'right' }}>
+                                    Rate of Subscription Fee Retained by Company
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {refundRows.map((rRow, rIdx) => (
+                                  <tr key={rIdx}>
+                                    <td>{rRow.period || rRow.label || rRow.duration}</td>
+                                    <td style={{ textAlign: 'right' }}>{rRow.rate || rRow.percentage || rRow.value}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : generalConditionsHtml ? (
+                <div
+                  className="hra-gc-html"
+                  dangerouslySetInnerHTML={{ __html: generalConditionsHtml }}
+                />
+              ) : generalConditionsError ? (
+                <p className="text-sm text-gray-500">Unable to load general conditions right now.</p>
+              ) : (
+                <p className="text-sm text-gray-500">No general conditions configured.</p>
+              )}
             </div>
           </div>
         </div>

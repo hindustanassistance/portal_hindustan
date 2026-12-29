@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <!-- MAIN PAGES -->
 <url><loc>https://hindustanassistance.in/</loc></url>
 <url><loc>https://hindustanassistance.in/about-us</loc></url>
+<url><loc>https://hindustanassistance.in/breakdown-towing-services-india</loc></url>
 <url><loc>https://hindustanassistance.in/services</loc></url>
 <url><loc>https://hindustanassistance.in/plans</loc></url>
+<url><loc>https://hindustanassistance.in/spotlights</loc></url>
+<url><loc>https://hindustanassistance.in/gallery</loc></url>
+<url><loc>https://hindustanassistance.in/claims</loc></url>
+<url><loc>https://hindustanassistance.in/faq</loc></url>
+<url><loc>https://hindustanassistance.in/join-network</loc></url>
+<url><loc>https://hindustanassistance.in/service-network</loc></url>
+<url><loc>https://hindustanassistance.in/news</loc></url>
+<url><loc>https://hindustanassistance.in/press-release</loc></url>
 <url><loc>https://hindustanassistance.in/contact</loc></url>
 <url><loc>https://hindustanassistance.in/career</loc></url>
 <url><loc>https://hindustanassistance.in/rsa-calculator</loc></url>
