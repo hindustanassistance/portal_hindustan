@@ -163,7 +163,7 @@ const Home = () => {
               slug,
               title,
               description: item.description ?? item.summary ?? '',
-              image: item.image_url ?? item.image ?? item.imageUrl ?? '/placeholder.svg',
+              image: item.image_url ?? item.image ?? item.imageUrl ?? '/assets/images/about.webp',
             };
           })
         );
@@ -335,38 +335,60 @@ const Home = () => {
                 </p>
 
                 {/* Primary CTAs */}
-                <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <Link to="/rsa-calculator">
-                    <button
-                      className="px-7 py-4 rounded-full text-base font-bold text-white shadow-xl transition-all transform hover:scale-105 flex items-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #e61e26 0%, #f59e0b 100%)' }}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '8px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
+                    <Link
+                      to="/rsa-calculator"
+                      className="rounded-full text-base font-bold text-white shadow-xl transition-all transform hover:scale-105 inline-flex items-center gap-2.5"
+                      style={{
+                        background: 'linear-gradient(135deg, #e61e26 0%, #f59e0b 100%)',
+                        padding: '13px 26px',
+                      }}
                     >
                       <span>Book Emergency RSA</span>
                       <ArrowRight className="w-5 h-5" />
-                    </button>
-                  </Link>
-                  <a
-                    href="tel:18002121833"
-                    className="px-6 py-4 rounded-full text-base font-semibold text-white transition-all flex items-center gap-2 hover:bg-white/20"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                    }}
-                  >
-                    <PhoneCall className="w-5 h-5" style={{ color: '#fbbf24' }} />
-                    <span>1800 212 1833</span>
-                  </a>
-                  <a
-                    href="tel:9512245678"
-                    className="px-6 py-4 rounded-full text-base font-semibold text-white transition-all flex items-center gap-2 hover:bg-white/20"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                    }}
-                  >
-                    <PhoneCall className="w-5 h-5" style={{ color: '#34d399' }} />
-                    <span>9512245678</span>
-                  </a>
+                    </Link>
+                    <Link
+                      to="/plans"
+                      className="rounded-full text-base font-bold text-white shadow-xl transition-all transform hover:scale-105 inline-flex items-center gap-2.5"
+                      style={{
+                        background: 'linear-gradient(135deg, #044b90 0%, #1d4ed8 100%)',
+                        border: '1px solid rgba(147, 197, 253, 0.35)',
+                        padding: '13px 26px',
+                      }}
+                    >
+                      <Shield className="w-5 h-5" />
+                      <span>Purchase RSA</span>
+                      <ArrowRight className="w-5 h-5" />
+                    </Link>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
+                    <a
+                      href="tel:18002121833"
+                      className="rounded-full text-sm sm:text-base font-semibold text-white transition-all inline-flex items-center gap-2 hover:bg-white/20"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.25)',
+                        padding: '11px 22px',
+                      }}
+                    >
+                      <PhoneCall className="w-4 h-4" style={{ color: '#fbbf24' }} />
+                      <span>1800 212 1833</span>
+                    </a>
+                    <a
+                      href="tel:9512245678"
+                      className="rounded-full text-sm sm:text-base font-semibold text-white transition-all inline-flex items-center gap-2 hover:bg-white/20"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.25)',
+                        padding: '11px 22px',
+                      }}
+                    >
+                      <PhoneCall className="w-4 h-4" style={{ color: '#34d399' }} />
+                      <span>9512245678</span>
+                    </a>
+                  </div>
                 </div>
 
                 {/* Compact Dynamic Trust Strip */}
@@ -620,7 +642,8 @@ const Home = () => {
                           alt={item.title}
                           className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
                           onError={(ev) => {
-                            ev.currentTarget.src = '/placeholder.svg';
+                            ev.currentTarget.onerror = null;
+                            ev.currentTarget.src = '/assets/images/about.webp';
                           }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />

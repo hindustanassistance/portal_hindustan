@@ -15,7 +15,7 @@ function normalizeBlogs(payload) {
 
   return rows.slice(0, 2).map((item) => ({
     id: item.id ?? item.pk ?? item.slug,
-    image: item.image_url || item.banner_image_url || item.feature_image_url || '/placeholder.svg',
+    image: item.image_url || item.banner_image_url || item.feature_image_url || '/assets/images/about.webp',
     title: item.title || '',
     description: item.short_description || item.description || '',
     url: item.website_path || item.seo_url || `/blog/${item.slug}`,

@@ -5,35 +5,35 @@ import { websiteApi, endpoints } from '../api/client';
 
 const SITE_URL = 'https://hindustanassistance.in';
 const DEFAULT_IMAGE = `${SITE_URL}/nav-logo.png`;
-const ENV_GSC_CODE = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION || '';
+const ENV_GSC_CODE = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION || 'LT8lN66EmhtdHK8p1436QUX11WgOzJStLZquvesX5ds';
 
-let cachedVerificationPromise = null;
-function fetchGoogleVerificationCode() {
-  if (ENV_GSC_CODE) return Promise.resolve(ENV_GSC_CODE);
-  if (!cachedVerificationPromise) {
-    cachedVerificationPromise = websiteApi
+let cachedSeoPromise = null;
+function fetchSeoConfig() {
+  if (!cachedSeoPromise) {
+    cachedSeoPromise = websiteApi
       .get(endpoints.seoConfig())
-      .then((res) => String(res.data?.data?.google_site_verification || '').trim())
-      .catch(() => '');
+      .then((res) => res.data?.data || null)
+      .catch(() => null);
   }
-  return cachedVerificationPromise;
+  return cachedSeoPromise;
 }
 
 export default function Head({ title, description, keywords, image, noIndex = false }) {
   const { pathname } = useLocation();
-  const [gscCode, setGscCode] = React.useState(ENV_GSC_CODE);
+  const [seoConfig, setSeoConfig] = React.useState(null);
 
   React.useEffect(() => {
     let active = true;
-    if (!ENV_GSC_CODE) {
-      fetchGoogleVerificationCode().then((code) => {
-        if (active && code) setGscCode(code);
-      });
-    }
+    fetchSeoConfig().then((cfg) => {
+      if (active && cfg) setSeoConfig(cfg);
+    });
     return () => {
       active = false;
     };
   }, []);
+
+  const gscCode = String(seoConfig?.google_site_verification || ENV_GSC_CODE || '').trim();
+  const effectiveNoIndex = noIndex || (seoConfig && seoConfig.is_indexing_allowed === false);
 
   const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const canonicalUrl = `${SITE_URL}${normalizedPath}`;
@@ -45,9 +45,10 @@ export default function Head({ title, description, keywords, image, noIndex = fa
     'roadside assistance Gujarat, towing service Surat, car breakdown help, vehicle recovery service, battery jumpstart, fuel delivery';
   const pageKeywords = keywords && keywords.trim() !== '' ? keywords : defaultKeywords;
   const pageImage = image || DEFAULT_IMAGE;
-  const robotsContent = noIndex
+  const robotsContent = effectiveNoIndex
     ? 'noindex, nofollow'
-    : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    : seoConfig?.robots_meta || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  const googlebotContent = effectiveNoIndex ? 'noindex, nofollow' : seoConfig?.googlebot_meta || 'index, follow';
 
   return (
     <Helmet>
@@ -55,7 +56,7 @@ export default function Head({ title, description, keywords, image, noIndex = fa
       <meta name="description" content={pageDesc} />
       <meta name="keywords" content={pageKeywords} />
       <meta name="robots" content={robotsContent} />
-      <meta name="googlebot" content={noIndex ? 'noindex, nofollow' : 'index, follow'} />
+      <meta name="googlebot" content={googlebotContent} />
       {gscCode && <meta name="google-site-verification" content={gscCode} />}
       <link rel="canonical" href={canonicalUrl} />
 
